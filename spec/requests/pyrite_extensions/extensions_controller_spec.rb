@@ -166,6 +166,14 @@ RSpec.describe PyriteExtensions::ExtensionsController do
       )
     end
 
+    it "offers the newest installable version as latest_version" do
+      newer.update!(moderation_level: :withdrawn)
+
+      get "/pyrite/registry/extensions/com.example.hello.json"
+
+      expect(response.parsed_body["extension"]["latest_version"]).to eq("1.0.0")
+    end
+
     it "returns 404 for an unknown extension" do
       get "/pyrite/registry/extensions/com.example.missing.json"
 

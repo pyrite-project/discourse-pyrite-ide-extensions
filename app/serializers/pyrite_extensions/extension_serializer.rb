@@ -31,7 +31,7 @@ module PyriteExtensions
     end
 
     def latest_version
-      object.latest_release&.version
+      object.current_release&.version
     end
 
     def releases

@@ -64,6 +64,36 @@ RSpec.describe PyriteExtensions::Extension do
     end
   end
 
+  describe "#current_release" do
+    fab!(:saved, :pyrite_extension)
+    fab!(:old) { Fabricate(:pyrite_release, extension: saved, version: "1.0.0") }
+    fab!(:middle) { Fabricate(:pyrite_release, extension: saved, version: "1.1.0") }
+    fab!(:newest) { Fabricate(:pyrite_release, extension: saved, version: "2.0.0") }
+
+    it "is the newest version" do
+      expect(saved.reload.current_release).to eq(newest)
+    end
+
+    it "skips versions that can no longer be installed" do
+      newest.update!(moderation_level: :withdrawn)
+      middle.update!(moderation_level: :deprecated)
+
+      expect(saved.reload.current_release).to eq(middle)
+    end
+
+    it "falls back to the newest visible version when none can be installed" do
+      newest.update!(moderation_level: :takedown)
+      middle.update!(moderation_level: :withdrawn)
+      old.update!(moderation_level: :withdrawn)
+
+      expect(saved.reload.current_release).to eq(middle)
+    end
+
+    it "is nil without releases" do
+      expect(Fabricate(:pyrite_extension).current_release).to be_nil
+    end
+  end
+
   describe "#visible_to_public?" do
     it "is true only for a topic-backed extension that is not delisted or taken down" do
       expect(Fabricate(:pyrite_extension)).to be_visible_to_public

@@ -3,7 +3,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
-import PyriteAdminPage from "discourse/plugins/discourse-pyrite-ide-extensions/admin/components/pyrite-admin-page";
+import PyriteAdminPage from "discourse/plugins/discourse-pyrite-ide-extensions/discourse/components/pyrite-admin-page";
 
 const row = (id, overrides = {}) => ({
   id,

@@ -108,6 +108,15 @@ RSpec.describe PyriteExtensions::ManagedBlock do
       expect(described_class.render(extension.reload)).not_to include("**Install**")
     end
 
+    it "offers the newest installable version when a newer one is withdrawn" do
+      Fabricate(:pyrite_release, extension:, version: "2.0.0", moderation_level: :withdrawn)
+
+      raw = described_class.render(extension.reload)
+
+      expect(raw).to include("| **Latest** | 1.0.0 |")
+      expect(raw).to include("/releases/1.0.0/package.pyrix")
+    end
+
     it "is shown for a deprecated release" do
       release.update!(moderation_level: :deprecated)
 

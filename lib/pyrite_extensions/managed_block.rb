@@ -40,7 +40,7 @@ module PyriteExtensions
     end
 
     def render(extension)
-      latest = extension.latest_release
+      latest = extension.current_release
       callout = callout_for(state_for(extension, latest))
       lines = [START_MARKER]
       lines.push(callout, '') if callout

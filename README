@@ -45,6 +45,10 @@ separator may also be encoded as %2F. Versions use canonical semantic versions,
 including prereleases. The suffix is matched separately from these values.
 The releases list follows descending semantic-version order and applies the
 same visibility rules as individual releases.
+An extension's latest_version is its newest installable release; when no
+release can be installed, it is the newest one not taken down, so its
+withdrawn state can still be shown. The topic's registry block uses the same
+release.
 
 Responses use snake_case and semantic roots: extension, release, releases,
 package (staged upload), extensions (admin list), and advisories. Extension

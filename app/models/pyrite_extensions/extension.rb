@@ -37,6 +37,14 @@ module PyriteExtensions
       releases.sort_by(&:semver).reverse
     end
 
+    # The version offered by default: the newest that can be installed. When none can, the
+    # newest that is still visible, so its withdrawn state is shown instead of nothing.
+    def current_release
+      newest = releases_newest_first
+      newest.find { |release| !release.blocks_install? } ||
+        newest.find { |release| !release.moderation_takedown? }
+    end
+
     def visible_to_public?
       topic_id.present? && !moderation_delisted? && !moderation_takedown?
     end

@@ -19,7 +19,7 @@ RSpec.describe "Scoped plugin ids" do
     get "/pyrite/registry/extensions/@my-org/hello.plugin.json"
 
     expect(response.status).to eq(200)
-    expect(response.parsed_body["extension"]).to include("id" => "@my-org/hello.plugin", "latest_version" => nil)
+    expect(response.parsed_body["extension"]).to include("id" => "@my-org/hello.plugin", "latest_version" => "1.0.0")
   end
 
   it "serves a release under its scoped id" do
