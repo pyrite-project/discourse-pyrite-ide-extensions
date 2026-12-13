@@ -1,31 +1,78 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
+import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import discourseDebounce from "discourse/lib/debounce";
+import { INPUT_DELAY } from "discourse/lib/environment";
+import { searchParamsFromPath } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
+import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
+import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import PyriteModerationForm from "discourse/plugins/discourse-pyrite-ide-extensions/discourse/components/pyrite-moderation-form";
 import PyriteStatusBadge from "discourse/plugins/discourse-pyrite-ide-extensions/discourse/components/pyrite-status-badge";
 
 const BASE = "/pyrite/registry/admin/extensions";
+const LEVELS = [
+  "none",
+  "notice",
+  "deprecated",
+  "advisory",
+  "withdrawn",
+  "delisted",
+  "takedown",
+];
 
-// Staff view of every package: search, the audit trail, and setting the
-// standing of a package or of one of its releases.
+// Staff view of every package; a row opens the package's moderation page.
 export default class PyriteAdminPage extends Component {
+  @service router;
+
   @tracked extensions = [];
   @tracked total = 0;
   @tracked pageSize = 30;
   @tracked page = 0;
   @tracked query = "";
-  @tracked flaggedOnly = false;
-  @tracked loading = false;
-  @tracked selected = null;
-  // { version } while the status form is open; version is null for the package.
-  @tracked editing = null;
+  @tracked status = "all";
+  @tracked loading = true;
+
+  statusOptions = [
+    { value: "all", label: i18n("pyrite_extensions.admin.all_statuses") },
+    { value: "flagged", label: i18n("pyrite_extensions.admin.flagged") },
+    ...LEVELS.map((value) => ({
+      value,
+      label: i18n(`pyrite_extensions.status.${value}`),
+    })),
+  ];
+
+  constructor() {
+    super(...arguments);
+
+    const params = searchParamsFromPath(this.router.currentURL ?? "");
+    this.query = params.get("filter") ?? "";
+    const status = params.get("status");
+    if (this.statusOptions.some((option) => option.value === status)) {
+      this.status = status;
+    }
+
+    this.fetchPage(0);
+  }
+
+  get filtering() {
+    return this.query !== "" || this.status !== "all";
+  }
+
+  get empty() {
+    return !this.loading && !this.filtering && this.extensions.length === 0;
+  }
+
+  get paged() {
+    return this.total > this.pageSize;
+  }
 
   get hasPrevious() {
     return this.page > 0;
@@ -35,38 +82,37 @@ export default class PyriteAdminPage extends Component {
     return (this.page + 1) * this.pageSize < this.total;
   }
 
-  get empty() {
-    return !this.loading && this.extensions.length === 0;
+  get range() {
+    return i18n("pyrite_extensions.admin.range", {
+      from: this.page * this.pageSize + 1,
+      to: this.page * this.pageSize + this.extensions.length,
+      total: this.total,
+    });
   }
 
-  get releases() {
-    return (this.selected?.releases ?? []).map((release) => ({
-      ...release,
-      date: release.published_at?.slice(0, 10),
+  get rows() {
+    return this.extensions.map((extension) => ({
+      ...extension,
+      flaggedReleases:
+        extension.flagged_releases_count > 0 &&
+        i18n("pyrite_extensions.admin.flagged_releases", {
+          count: extension.flagged_releases_count,
+        }),
     }));
   }
 
-  get events() {
-    return (this.selected?.events ?? []).map((event) => ({
-      ...event,
-      date: event.created_at?.slice(0, 16).replace("T", " "),
-    }));
-  }
-
-  @action
-  load() {
-    return this.fetchPage(0);
+  get filterParams() {
+    if (this.status === "flagged") {
+      return { flagged: true };
+    }
+    return this.status === "all" ? {} : { level: this.status };
   }
 
   async fetchPage(page) {
     this.loading = true;
     try {
       const result = await ajax(`${BASE}.json`, {
-        data: {
-          q: this.query || undefined,
-          flagged: this.flaggedOnly || undefined,
-          page,
-        },
+        data: { q: this.query || undefined, ...this.filterParams, page },
       });
       this.extensions = result.extensions;
       this.total = result.meta.total;
@@ -79,21 +125,27 @@ export default class PyriteAdminPage extends Component {
     }
   }
 
-  @action
-  setQuery(event) {
-    this.query = event.target.value;
-  }
-
-  @action
-  search(event) {
-    event.preventDefault();
+  reload() {
     return this.fetchPage(0);
   }
 
   @action
-  toggleFlagged(event) {
-    this.flaggedOnly = event.target.checked;
-    return this.fetchPage(0);
+  onTextFilterChange(event) {
+    this.query = event.target?.value ?? "";
+    discourseDebounce(this, this.reload, INPUT_DELAY);
+  }
+
+  @action
+  onStatusChange(value) {
+    this.status = value;
+    return this.reload();
+  }
+
+  @action
+  onResetFilters() {
+    this.query = "";
+    this.status = "all";
+    return this.reload();
   }
 
   @action
@@ -106,197 +158,147 @@ export default class PyriteAdminPage extends Component {
     return this.fetchPage(this.page + 1);
   }
 
-  @action
-  async select(extId) {
-    this.editing = null;
-    try {
-      this.selected = (await ajax(`${BASE}/${extId}.json`)).extension;
-    } catch (error) {
-      popupAjaxError(error);
-    }
-  }
-
-  @action
-  editPackage() {
-    this.editing = { version: null };
-  }
-
-  @action
-  editRelease(version) {
-    this.editing = { version };
-  }
-
-  @action
-  closeForm() {
-    this.editing = null;
-  }
-
-  @action
-  async statusChanged() {
-    const extId = this.selected.id;
-    this.editing = null;
-    await Promise.all([this.select(extId), this.fetchPage(this.page)]);
-  }
-
   <template>
-    <div class="pyrite-admin" {{didInsert this.load}}>
-      <h1 class="pyrite-admin__title">
-        {{i18n "pyrite_extensions.admin.title"}}
-      </h1>
-
-      <form class="pyrite-admin__toolbar" {{on "submit" this.search}}>
-        <input
-          type="search"
-          class="pyrite-admin__search"
-          placeholder={{i18n "pyrite_extensions.admin.search"}}
-          value={{this.query}}
-          {{on "input" this.setQuery}}
-        />
-        <DButton
-          class="btn-default pyrite-admin__search-button"
-          @icon="magnifying-glass"
-          @action={{this.load}}
-        />
-        <label class="pyrite-admin__flagged">
-          <input
-            type="checkbox"
-            checked={{this.flaggedOnly}}
-            {{on "change" this.toggleFlagged}}
-          />
-          {{i18n "pyrite_extensions.admin.flagged_only"}}
-        </label>
-      </form>
-
-      <table class="pyrite-table pyrite-admin__list">
-        <thead>
-          <tr>
-            <th>{{i18n "pyrite_extensions.admin.plugin"}}</th>
-            <th>{{i18n "pyrite_extensions.admin.owner"}}</th>
-            <th>{{i18n "pyrite_extensions.manage.status"}}</th>
-            <th>{{i18n "pyrite_extensions.admin.releases"}}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{#each this.extensions as |extension|}}
-            <tr
-              class="pyrite-admin__row"
-              data-ext-id={{extension.id}}
-              {{on "click" (fn this.select extension.id)}}
-            >
-              <td>
-                <strong>{{extension.name}}</strong>
-                <code>{{extension.id}}</code>
-              </td>
-              <td>{{extension.owner_username}}</td>
-              <td><PyriteStatusBadge
-                  @level={{extension.moderation_level}}
-                /></td>
-              <td>
-                {{extension.releases_count}}
-                {{#if extension.flagged_releases_count}}
-                  <span class="pyrite-admin__flagged-count">
-                    ({{extension.flagged_releases_count}})
-                  </span>
-                {{/if}}
-              </td>
-            </tr>
-          {{/each}}
-        </tbody>
-      </table>
+    <div class="pyrite-admin__list">
       {{#if this.empty}}
-        <p class="pyrite-admin__empty">
-          {{i18n "pyrite_extensions.admin.no_results"}}
-        </p>
-      {{/if}}
-
-      <div class="pyrite-admin__pager">
-        <DButton
-          class="btn-default pyrite-admin__previous"
-          @label="pyrite_extensions.admin.previous"
-          @action={{this.previous}}
-          @disabled={{if this.hasPrevious false true}}
+        <AdminConfigAreaEmptyList
+          @emptyLabel="pyrite_extensions.admin.no_results"
+          class="pyrite-admin__empty"
         />
-        <DButton
-          class="btn-default pyrite-admin__next"
-          @label="pyrite_extensions.admin.next"
-          @action={{this.next}}
-          @disabled={{if this.hasNext false true}}
-        />
-      </div>
-
-      {{#if this.selected}}
-        <section class="pyrite-admin__detail">
-          <header class="pyrite-admin__detail-header">
-            <h2>{{this.selected.name}}</h2>
-            <code>{{this.selected.id}}</code>
-            <PyriteStatusBadge @level={{this.selected.moderation_level}} />
-            <DButton
-              class="btn-default pyrite-admin__edit-package"
-              @label="pyrite_extensions.manage.change_status"
-              @action={{this.editPackage}}
-            />
-          </header>
-          {{#if this.selected.moderation_message}}
-            <p class="pyrite-manage__message">
-              {{this.selected.moderation_message}}
-            </p>
-          {{/if}}
-
-          <table class="pyrite-table pyrite-admin__releases">
-            <tbody>
-              {{#each this.releases as |release|}}
-                <tr
-                  class="pyrite-admin__release"
-                  data-version={{release.version}}
-                >
-                  <td><code>{{release.version}}</code></td>
-                  <td>{{release.date}}</td>
-                  <td>{{release.downloads_count}}</td>
-                  <td>
-                    <PyriteStatusBadge @level={{release.moderation_level}} />
-                  </td>
-                  <td>
-                    <DButton
-                      class="btn-flat pyrite-admin__edit-release"
-                      @label="pyrite_extensions.manage.change_status"
-                      @action={{this.editRelease}}
-                      @actionParam={{release.version}}
-                    />
-                  </td>
+      {{else}}
+        <DFilterControls
+          @array={{this.extensions}}
+          @dropdownOptions={{this.statusOptions}}
+          @dropdownValue={{this.status}}
+          @initialTextFilter={{this.query}}
+          @textFilterQueryParam="filter"
+          @dropdownFilterQueryParam="status"
+          @inputPlaceholder={{i18n "pyrite_extensions.admin.search"}}
+          @noResultsMessage={{i18n "pyrite_extensions.admin.no_matches"}}
+          @onTextFilterChange={{this.onTextFilterChange}}
+          @onDropdownFilterChange={{this.onStatusChange}}
+          @onResetFilters={{this.onResetFilters}}
+          @loading={{this.loading}}
+        >
+          <:content>
+            <table class="d-table pyrite-admin__table">
+              <thead class="d-table__header">
+                <tr class="d-table__row">
+                  <th class="d-table__header-cell">
+                    {{i18n "pyrite_extensions.admin.plugin"}}
+                  </th>
+                  <th class="d-table__header-cell">
+                    {{i18n "pyrite_extensions.admin.owner"}}
+                  </th>
+                  <th class="d-table__header-cell">
+                    {{i18n "pyrite_extensions.manage.status"}}
+                  </th>
+                  <th class="d-table__header-cell">
+                    {{i18n "pyrite_extensions.admin.releases"}}
+                  </th>
+                  <th class="d-table__header-cell">
+                    {{i18n "pyrite_extensions.admin.updated"}}
+                  </th>
+                  <th class="d-table__header-cell"></th>
                 </tr>
-              {{/each}}
-            </tbody>
-          </table>
+              </thead>
+              <tbody class="d-table__body">
+                {{#each this.rows as |extension|}}
+                  <tr
+                    class="d-table__row pyrite-admin__row"
+                    data-ext-id={{extension.id}}
+                  >
+                    <td class="d-table__cell --overview">
+                      <LinkTo
+                        class="d-table__overview-link"
+                        @route="adminPlugins.show.pyrite-registry.show"
+                        @model={{extension.id}}
+                      >
+                        <div class="d-table__overview-name">
+                          {{extension.name}}
+                        </div>
+                      </LinkTo>
+                      <div class="d-table__overview-about pyrite-admin__id">
+                        {{extension.id}}
+                      </div>
+                    </td>
+                    <td class="d-table__cell --detail pyrite-admin__owner">
+                      <div class="d-table__mobile-label">
+                        {{i18n "pyrite_extensions.admin.owner"}}
+                      </div>
+                      {{extension.owner_username}}
+                    </td>
+                    <td class="d-table__cell --detail">
+                      <div class="d-table__mobile-label">
+                        {{i18n "pyrite_extensions.manage.status"}}
+                      </div>
+                      <PyriteStatusBadge
+                        @level={{extension.moderation_level}}
+                      />
+                    </td>
+                    <td class="d-table__cell --detail">
+                      <div class="d-table__mobile-label">
+                        {{i18n "pyrite_extensions.admin.releases"}}
+                      </div>
+                      <div class="d-table__value-wrapper">
+                        <span class="pyrite-admin__releases-count">
+                          {{extension.releases_count}}
+                        </span>
+                        {{#if extension.flaggedReleases}}
+                          <span class="pyrite-admin__flagged-releases">
+                            {{dIcon "triangle-exclamation"}}
+                            {{extension.flaggedReleases}}
+                          </span>
+                        {{/if}}
+                      </div>
+                    </td>
+                    <td class="d-table__cell --detail pyrite-admin__updated">
+                      <div class="d-table__mobile-label">
+                        {{i18n "pyrite_extensions.admin.updated"}}
+                      </div>
+                      {{dFormatDate extension.updated_at leaveAgo="true"}}
+                    </td>
+                    <td class="d-table__cell --controls">
+                      <div class="d-table__cell-actions">
+                        <DButton
+                          class="btn-default btn-small pyrite-admin__review"
+                          @label="pyrite_extensions.admin.review"
+                          @route="adminPlugins.show.pyrite-registry.show"
+                          @routeModels={{extension.id}}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                {{/each}}
+              </tbody>
+            </table>
 
-          {{#if this.editing}}
-            <PyriteModerationForm
-              @extId={{this.selected.id}}
-              @version={{this.editing.version}}
-              @staff={{true}}
-              @onDone={{this.statusChanged}}
-              @onCancel={{this.closeForm}}
-            />
-          {{/if}}
-
-          <h3>{{i18n "pyrite_extensions.admin.history"}}</h3>
-          <ul class="pyrite-admin__history">
-            {{#each this.events as |event|}}
-              <li class="pyrite-admin__event">
-                <span class="pyrite-admin__event-date">{{event.date}}</span>
-                <strong>{{event.actor_username}}</strong>
-                <PyriteStatusBadge @level={{event.level}} />
-                {{#if event.version}}<code>{{event.version}}</code>{{/if}}
-                {{#if event.public_message}}
-                  <span>{{event.public_message}}</span>
-                {{/if}}
-                {{#if event.internal_note}}
-                  <em class="pyrite-admin__note">{{event.internal_note}}</em>
-                {{/if}}
-              </li>
-            {{/each}}
-          </ul>
-        </section>
+            {{#if this.paged}}
+              <div class="pyrite-admin__pager">
+                <span class="pyrite-admin__range">{{this.range}}</span>
+                <DButton
+                  class="btn-default btn-small pyrite-admin__previous"
+                  @icon="chevron-left"
+                  @title="pyrite_extensions.admin.previous"
+                  @action={{this.previous}}
+                  @disabled={{if this.hasPrevious false true}}
+                />
+                <DButton
+                  class="btn-default btn-small pyrite-admin__next"
+                  @icon="chevron-right"
+                  @title="pyrite_extensions.admin.next"
+                  @action={{this.next}}
+                  @disabled={{if this.hasNext false true}}
+                />
+              </div>
+            {{/if}}
+          </:content>
+        </DFilterControls>
       {{/if}}
+
+      <DConditionalLoadingSpinner
+        @condition={{if this.extensions.length false this.loading}}
+      />
     </div>
   </template>
 }

@@ -40,6 +40,12 @@ end
 Discourse::Application.routes.draw do
   mount ::PyriteExtensions::Engine, at: "/pyrite"
 
-  get "/admin/plugins/discourse-pyrite-ide-extensions/registry" =>
-        "pyrite_extensions/pages#admin", :constraints => StaffConstraint.new
+  constraints StaffConstraint.new do
+    get "/admin/plugins/discourse-pyrite-ide-extensions/registry" => "pyrite_extensions/pages#admin"
+    get "/admin/plugins/discourse-pyrite-ide-extensions/registry/:ext_id" => "pyrite_extensions/pages#admin",
+        :format => false,
+        :constraints => {
+          ext_id: PyriteExtensions::Manifest::ID_ROUTE_CONSTRAINT,
+        }
+  end
 end

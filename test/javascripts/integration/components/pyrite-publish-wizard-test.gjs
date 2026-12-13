@@ -28,7 +28,7 @@ function stagedPackage(overrides = {}) {
 }
 
 async function chooseFile() {
-  await triggerEvent(".pyrite-wizard__file", "change", {
+  await triggerEvent(".pyrite-dropzone__file", "change", {
     files: [new File(["zip"], "hello.pyrix")],
   });
 }
@@ -116,6 +116,14 @@ module("Integration | Component | pyrite-publish-wizard", function (hooks) {
     assert.dom(".pyrite-wizard__step.--current").includesText("Details");
     assert.dom("[data-name='title'] input").hasValue("Hello");
     assert.dom("[data-name='summary'] input").hasValue("Says hello");
+    const fields = [
+      ...document.querySelectorAll(".pyrite-wizard .form-kit__field"),
+    ];
+    assert.true(fields.length > 0);
+    assert.true(
+      fields.every((field) => field.classList.contains("--full")),
+      "every detail field spans the form column"
+    );
 
     await fillIn("[data-name='summary'] input", "A friendly greeter");
     await click(".pyrite-wizard form .btn-primary");

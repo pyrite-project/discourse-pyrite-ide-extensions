@@ -53,6 +53,7 @@ en:
       date: "Date"
       status: "Status"
       none: "None"
+      callout: "%{title}: %{message}"
     moderation:
       status:
         none: "Available"
@@ -62,6 +63,12 @@ en:
         withdrawn: "Withdrawn"
         delisted: "Delisted"
         takedown: "Removed"
+      severity:
+        low: "Low"
+        moderate: "Moderate"
+        high: "High"
+        critical: "Critical"
+      severity_title: "%{severity} %{status}"
     errors:
       file_type: "Upload a .pyrix or .zip file."
       file_too_big: "The package is larger than the allowed size."

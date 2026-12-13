@@ -1,4 +1,4 @@
-import { click, render, settled } from "@ember/test-helpers";
+import { click, render, settled, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import PyriteInstallPage from "discourse/plugins/discourse-pyrite-ide-extensions/discourse/components/pyrite-install-page";
@@ -9,7 +9,10 @@ const extension = {
   owner_username: "devon",
   license: "MIT",
   topic_url: "/t/hello/12",
-  releases: [{ version: "1.2.0" }, { version: "1.1.0" }],
+  releases: [
+    { version: "1.2.0", level: "none" },
+    { version: "1.1.0", level: "withdrawn" },
+  ],
 };
 
 function buildRelease(overrides = {}) {
@@ -60,7 +63,9 @@ module("Integration | Component | pyrite-install-page", function (hooks) {
     assert
       .dom(".pyrite-install__permissions [data-permission='future.thing']")
       .hasText("future.thing");
-    assert.dom(".pyrite-install__platforms [data-platform='macos']").hasText("macOS");
+    assert
+      .dom(".pyrite-install__platforms [data-platform='macos']")
+      .hasText("macOS");
     assert
       .dom(".pyrite-install__platforms [data-platform='windows'] .d-icon")
       .exists();
@@ -184,5 +189,45 @@ module("Integration | Component | pyrite-install-page", function (hooks) {
     assert.dom(".pyrite-install__banner").includesText("Superseded by 1.2.1");
     assert.dom(".pyrite-install__open").doesNotExist();
     assert.dom(".pyrite-install__downloads").doesNotExist();
+  });
+
+  test("picks another version from a menu instead of a native select", async function (assert) {
+    const release = buildRelease();
+    const launch = this.launch;
+    const transitions = [];
+    this.owner.lookup("service:router").transitionTo = (options) =>
+      transitions.push(options);
+
+    await render(
+      <template>
+        <PyriteInstallPage
+          @extension={{extension}}
+          @release={{release}}
+          @launch={{launch}}
+        />
+      </template>
+    );
+
+    assert.dom(".pyrite-install__card select").doesNotExist();
+    assert.dom(".pyrite-install__version").hasText("v1.2.0");
+
+    await triggerEvent(".pyrite-install__version", "click");
+
+    assert.dom(".pyrite-install__version-option").exists({ count: 2 });
+    assert
+      .dom(".pyrite-install__version-option[data-version='1.2.0']")
+      .hasClass("--selected");
+    assert
+      .dom(
+        ".pyrite-install__version-option[data-version='1.1.0'] .pyrite-install__version-level"
+      )
+      .hasText("Withdrawn");
+
+    await click(".pyrite-install__version-option[data-version='1.1.0'] .btn");
+
+    assert.deepEqual(transitions, [{ queryParams: { version: "1.1.0" } }]);
+    assert
+      .dom(".pyrite-install__version-option")
+      .doesNotExist("the menu closes");
   });
 });

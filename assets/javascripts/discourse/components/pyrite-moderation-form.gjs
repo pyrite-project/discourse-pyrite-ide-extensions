@@ -66,6 +66,7 @@ export default class PyriteModerationForm extends Component {
         @title={{i18n "pyrite_extensions.moderation.level"}}
         @type="select"
         @validation="required"
+        @format="full"
         as |field|
       >
         <field.Control as |select|>
@@ -83,6 +84,7 @@ export default class PyriteModerationForm extends Component {
           @title={{i18n "pyrite_extensions.moderation.severity"}}
           @type="select"
           @validation="required"
+          @format="full"
           as |field|
         >
           <field.Control as |select|>
@@ -100,6 +102,7 @@ export default class PyriteModerationForm extends Component {
         @title={{i18n "pyrite_extensions.moderation.public_message"}}
         @type="textarea"
         @validate={{this.validateMessage}}
+        @format="full"
         as |field|
       >
         <field.Control />
@@ -110,6 +113,7 @@ export default class PyriteModerationForm extends Component {
           @name="internal_note"
           @title={{i18n "pyrite_extensions.moderation.internal_note"}}
           @type="textarea"
+          @format="full"
           as |field|
         >
           <field.Control />
@@ -117,11 +121,12 @@ export default class PyriteModerationForm extends Component {
       {{/if}}
 
       <form.Actions>
+        <form.Submit @label="pyrite_extensions.moderation.apply" />
         <form.Button
+          class="btn-flat"
           @label="pyrite_extensions.moderation.cancel"
           @action={{@onCancel}}
         />
-        <form.Submit @label="pyrite_extensions.moderation.apply" />
       </form.Actions>
     </Form>
   </template>

@@ -72,6 +72,46 @@
   margin: 0.1em 0.25em 0.1em 0;
 }
 
+.pyrite-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  padding: 2em 1em;
+  border: 2px dashed var(--primary-low-mid);
+  border-radius: var(--d-border-radius-large);
+  color: var(--primary-high);
+  cursor: pointer;
+
+  &:hover,
+  &.--dragging {
+    border-color: var(--tertiary);
+    background: var(--tertiary-very-low);
+  }
+
+  .d-icon {
+    font-size: var(--font-up-4);
+  }
+
+  &.--compact {
+    flex-direction: row;
+    justify-content: center;
+    padding: 1em;
+
+    .d-icon {
+      font-size: var(--font-up-1);
+    }
+  }
+
+  &__file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+}
+
 .pyrite-wizard {
   max-width: 44em;
   margin: 1.5em auto;
@@ -119,35 +159,6 @@
     }
   }
 
-  &__dropzone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5em;
-    padding: 2em 1em;
-    border: 2px dashed var(--primary-low-mid);
-    border-radius: var(--d-border-radius-large);
-    color: var(--primary-high);
-    cursor: pointer;
-
-    &:hover,
-    &.--dragging {
-      border-color: var(--tertiary);
-      background: var(--tertiary-very-low);
-    }
-
-    .d-icon {
-      font-size: var(--font-up-4);
-    }
-  }
-
-  &__file {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-  }
-
   &__status {
     margin-top: 1em;
     color: var(--primary-high);
@@ -169,7 +180,8 @@
     }
   }
 
-  &__actions {
+  &__actions,
+  .form-kit__actions {
     display: flex;
     justify-content: flex-end;
     gap: 0.5em;
@@ -254,10 +266,11 @@
     gap: 0.35em;
   }
 
-  &__version {
+  &__version.btn {
     flex: 0 0 auto;
-    width: auto;
-    margin: 0;
+    align-self: flex-start;
+    gap: 0.35em;
+    font-variant-numeric: tabular-nums;
   }
 
   &__permissions {
@@ -359,41 +372,94 @@
   }
 }
 
-.pyrite-status {
-  display: inline-block;
-  padding: 0.1em 0.6em;
-  border-radius: var(--d-border-radius);
-  background: var(--success-low);
-  font-size: var(--font-down-1);
-
-  &.--notice,
-  &.--deprecated {
-    background: var(--highlight-low);
+// Version picker on the install page; rendered in the float-kit portal.
+.pyrite-install__versions {
+  .btn {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
   }
+
+  .--selected .btn {
+    font-weight: bold;
+  }
+}
+
+.pyrite-install__version-level {
+  margin-left: auto;
+  padding-left: 1em;
+  color: var(--primary-medium);
+  font-size: var(--font-down-1);
+  font-weight: normal;
 
   &.--advisory,
   &.--withdrawn,
   &.--delisted,
   &.--takedown {
-    background: var(--danger-low);
+    color: var(--danger);
   }
 }
 
-.pyrite-table {
-  width: 100%;
-  border-collapse: collapse;
+// Core's status-label is only styled inside .d-table; the badge also sits in headers.
+.pyrite-status.status-label {
+  --status-icon-diameter: 8px;
 
-  th {
-    text-align: left;
-    color: var(--primary-high);
-    font-weight: normal;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  width: fit-content;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--space-4);
+  background-color: var(--primary-low);
+  white-space: nowrap;
+
+  .status-label-indicator {
+    flex-shrink: 0;
+    width: var(--status-icon-diameter);
+    height: var(--status-icon-diameter);
+    margin-top: 0.35rem;
+    margin-right: var(--space-1);
+    border-radius: 50%;
+    background-color: var(--primary-high);
   }
 
-  th,
-  td {
-    padding: 0.5em 0.75em;
-    border-bottom: 1px solid var(--primary-low);
-    vertical-align: top;
+  .status-label-text {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+
+  &.--success {
+    background-color: var(--success-low);
+
+    .status-label-indicator {
+      background-color: var(--success);
+    }
+
+    .status-label-text {
+      color: var(--success-hover);
+    }
+  }
+
+  &.--warning {
+    background-color: var(--highlight-low);
+
+    .status-label-indicator {
+      background-color: var(--highlight-high);
+    }
+
+    .status-label-text {
+      color: var(--primary-high);
+    }
+  }
+
+  &.--critical {
+    background-color: var(--danger-low);
+
+    .status-label-indicator {
+      background-color: var(--danger);
+    }
+
+    .status-label-text {
+      color: var(--danger-hover);
+    }
   }
 }
 
@@ -404,8 +470,9 @@
   &__header {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5em 1em;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5em 1.5em;
     margin-bottom: 1.5em;
   }
 
@@ -413,8 +480,27 @@
     margin: 0;
   }
 
+  &__id {
+    color: var(--primary-medium);
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 1.5em;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+    }
+  }
+
   &__section {
-    margin-bottom: 2em;
+    margin-bottom: 2.5em;
 
     h2 {
       margin: 0 0 0.5em;
@@ -424,6 +510,7 @@
   &__section-header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.75em;
 
     h2 {
@@ -431,91 +518,186 @@
     }
   }
 
+  &__standing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
   &__message {
-    margin: 0.25em 0;
+    margin: 0.5em 0 0;
     color: var(--primary-high);
   }
 
-  &__changelog {
-    display: block;
-    margin: 1em 0;
-
-    textarea {
-      width: 100%;
-      min-height: 6em;
+  &__releases {
+    .d-table__overview-name {
+      max-width: none;
+      font-family: var(--d-font-family--monospace);
     }
+
+    .d-table__overview-about {
+      font-size: var(--font-down-1);
+    }
+  }
+
+  &__date {
+    white-space: nowrap;
+  }
+
+  &__status {
+    margin-top: 1em;
+    color: var(--primary-high);
+  }
+
+  &__release-form {
+    margin-top: 1em;
+  }
+}
+
+.pyrite-severity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+  white-space: nowrap;
+
+  &.--high,
+  &.--critical {
+    color: var(--danger);
+  }
+
+  &.--critical {
+    font-weight: bold;
   }
 }
 
 .pyrite-admin {
-  max-width: 64em;
-  margin: 1.5em auto;
+  &__list {
+    margin-top: var(--space-4);
+  }
 
-  &__toolbar {
-    display: flex;
+  &__id {
+    color: var(--primary-medium);
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
+  }
+
+  &__flagged-releases {
+    display: inline-flex;
     align-items: center;
-    gap: 0.5em;
-    margin-bottom: 1em;
+    gap: var(--space-1);
+    color: var(--danger);
+    font-size: var(--font-down-1);
+    white-space: nowrap;
   }
 
-  &__search {
-    flex: 1;
-    margin: 0;
-  }
-
-  &__row {
-    cursor: pointer;
-
-    &:hover {
-      background: var(--primary-very-low);
-    }
-
-    code {
-      display: block;
-      color: var(--primary-high);
-    }
+  &__nowrap,
+  &__updated {
+    white-space: nowrap;
   }
 
   &__pager {
     display: flex;
-    justify-content: flex-end;
-    gap: 0.5em;
-    margin: 1em 0;
-  }
-
-  &__detail {
-    margin-top: 2em;
-    padding-top: 1em;
-    border-top: 1px solid var(--primary-low);
-  }
-
-  &__detail-header {
-    display: flex;
     align-items: center;
-    gap: 0.75em;
-
-    h2 {
-      margin: 0;
-    }
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
   }
 
-  &__history {
-    margin: 0;
-    list-style: none;
+  &__range {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
   }
 
-  &__event {
-    padding: 0.5em 0;
-    border-bottom: 1px solid var(--primary-low);
-  }
-
-  &__event-date {
-    color: var(--primary-medium);
-    margin-right: 0.5em;
+  &__version {
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-1);
   }
 
   &__note {
-    display: block;
+    display: flex;
+    gap: var(--space-1);
     color: var(--primary-high);
+    font-style: italic;
+
+    .d-icon {
+      flex-shrink: 0;
+      margin-top: 0.3em;
+      color: var(--primary-medium);
+    }
+  }
+}
+
+.pyrite-admin-extension {
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-4);
+    color: var(--primary-high);
+  }
+
+  &__id {
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
+  }
+
+  &__id,
+  &__owner {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+
+    .d-icon {
+      color: var(--primary-medium);
+    }
+  }
+
+  &__summary {
+    margin: 0 0 var(--space-4);
+    color: var(--primary-high);
+  }
+
+  &__section {
+    margin-top: var(--space-6);
+
+    h3 {
+      margin-bottom: var(--space-2);
+    }
+  }
+
+  &__no-history {
+    color: var(--primary-medium);
+  }
+
+  .d-table__overview-name {
+    max-width: none;
+  }
+
+  .d-table__overview-about {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+
+  .d-table__value-wrapper + .d-table__overview-about {
+    margin-top: var(--space-1);
+  }
+
+  .pyrite-admin__release .d-table__overview-name {
+    font-family: var(--d-font-family--monospace);
+  }
+}
+
+.pyrite-admin__table,
+.pyrite-admin-extension,
+.pyrite-manage__releases {
+  .d-table__header-cell {
+    white-space: nowrap;
   }
 }

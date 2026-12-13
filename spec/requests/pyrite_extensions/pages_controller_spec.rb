@@ -21,6 +21,24 @@ RSpec.describe PyriteExtensions::PagesController do
       expect(response.status).to eq(200)
     end
 
+    it "serves a package's moderation page, including scoped ids" do
+      sign_in(moderator)
+
+      get "/admin/plugins/discourse-pyrite-ide-extensions/registry/com.example.hello"
+      expect(response.status).to eq(200)
+
+      get "/admin/plugins/discourse-pyrite-ide-extensions/registry/@my-org/hello"
+      expect(response.status).to eq(200)
+    end
+
+    it "does not serve a package's moderation page to regular users" do
+      sign_in(user)
+
+      get "/admin/plugins/discourse-pyrite-ide-extensions/registry/com.example.hello"
+
+      expect(response.status).to eq(404)
+    end
+
     it "does not serve the registry when the plugin is disabled" do
       sign_in(moderator)
       SiteSetting.pyrite_extensions_enabled = false

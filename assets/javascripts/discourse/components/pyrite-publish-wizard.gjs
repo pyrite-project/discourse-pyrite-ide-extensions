@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -9,9 +8,9 @@ import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
 import DiscourseURL from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { stagePackage } from "../lib/pyrite-upload";
+import PyritePackageDropzone from "./pyrite-package-dropzone";
 import PyritePermissionList from "./pyrite-permission-list";
 import PyritePlatformList from "./pyrite-platform-list";
 
@@ -40,7 +39,6 @@ export default class PyritePublishWizard extends Component {
   @tracked error = null;
   @tracked uploading = false;
   @tracked publishing = false;
-  @tracked dragging = false;
 
   licenses = LICENSES;
 
@@ -71,6 +69,13 @@ export default class PyritePublishWizard extends Component {
 
   get manifest() {
     return this.staged?.manifest;
+  }
+
+  get typeLabel() {
+    const type = this.manifest.type;
+    return ["ui", "service", "data"].includes(type)
+      ? i18n(`pyrite_extensions.wizard.types.${type}`)
+      : type;
   }
 
   get canContinue() {
@@ -107,28 +112,6 @@ export default class PyritePublishWizard extends Component {
   }
 
   @action
-  preventDefault(event) {
-    event.preventDefault();
-    this.dragging = true;
-  }
-
-  @action
-  stopDragging() {
-    this.dragging = false;
-  }
-
-  @action
-  drop(event) {
-    event.preventDefault();
-    this.dragging = false;
-    this.upload(event.dataTransfer.files[0]);
-  }
-
-  @action
-  pick(event) {
-    this.upload(event.target.files[0]);
-  }
-
   async upload(file) {
     if (!file) {
       return;
@@ -204,21 +187,7 @@ export default class PyritePublishWizard extends Component {
 
       {{#if this.onPackageStep}}
         <div class="pyrite-wizard__panel">
-          <label
-            class="pyrite-wizard__dropzone {{if this.dragging '--dragging'}}"
-            {{on "dragover" this.preventDefault}}
-            {{on "dragleave" this.stopDragging}}
-            {{on "drop" this.drop}}
-          >
-            {{dIcon "upload"}}
-            <span>{{i18n "pyrite_extensions.wizard.drop_package"}}</span>
-            <input
-              type="file"
-              accept=".pyrix,.zip"
-              class="pyrite-wizard__file"
-              {{on "change" this.pick}}
-            />
-          </label>
+          <PyritePackageDropzone @onFile={{this.upload}} />
 
           {{#if this.uploading}}
             <div class="pyrite-wizard__status" role="status">
@@ -235,14 +204,16 @@ export default class PyritePublishWizard extends Component {
               <dt>{{i18n "pyrite_extensions.wizard.version"}}</dt>
               <dd>{{this.manifest.version}}</dd>
               <dt>{{i18n "pyrite_extensions.wizard.type"}}</dt>
-              <dd>{{this.manifest.type}}</dd>
+              <dd>{{this.typeLabel}}</dd>
               <dt>{{i18n "pyrite_extensions.wizard.platforms"}}</dt>
               <dd>
                 <PyritePlatformList @platforms={{this.manifest.platforms}} />
               </dd>
               <dt>{{i18n "pyrite_extensions.wizard.permissions"}}</dt>
               <dd>
-                <PyritePermissionList @permissions={{this.manifest.permissions}} />
+                <PyritePermissionList
+                  @permissions={{this.manifest.permissions}}
+                />
               </dd>
             </dl>
           {{/if}}
@@ -270,6 +241,7 @@ export default class PyritePublishWizard extends Component {
               @title={{i18n "pyrite_extensions.wizard.topic_title"}}
               @validation="required"
               @type="input"
+              @format="full"
               as |field|
             >
               <field.Control />
@@ -280,40 +252,39 @@ export default class PyritePublishWizard extends Component {
               @title={{i18n "pyrite_extensions.wizard.summary"}}
               @validation={{this.summaryValidation}}
               @type="input"
+              @format="full"
               as |field|
             >
               <field.Control />
             </form.Field>
 
-            <form.Row as |row|>
-              <row.Col @size={{6}}>
-                <form.Field
-                  @name="repo_url"
-                  @title={{i18n "pyrite_extensions.wizard.repo_url"}}
-                  @validate={{this.validateUrl}}
-                  @type="input"
-                  as |field|
-                >
-                  <field.Control />
-                </form.Field>
-              </row.Col>
-              <row.Col @size={{6}}>
-                <form.Field
-                  @name="homepage_url"
-                  @title={{i18n "pyrite_extensions.wizard.homepage_url"}}
-                  @validate={{this.validateUrl}}
-                  @type="input"
-                  as |field|
-                >
-                  <field.Control />
-                </form.Field>
-              </row.Col>
-            </form.Row>
+            <form.Field
+              @name="repo_url"
+              @title={{i18n "pyrite_extensions.wizard.repo_url"}}
+              @validate={{this.validateUrl}}
+              @type="input"
+              @format="full"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+
+            <form.Field
+              @name="homepage_url"
+              @title={{i18n "pyrite_extensions.wizard.homepage_url"}}
+              @validate={{this.validateUrl}}
+              @type="input"
+              @format="full"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
 
             <form.Field
               @name="license"
               @title={{i18n "pyrite_extensions.wizard.license"}}
               @type="select"
+              @format="full"
               as |field|
             >
               <field.Control as |select|>
@@ -327,6 +298,7 @@ export default class PyritePublishWizard extends Component {
               @name="tags"
               @title={{i18n "pyrite_extensions.wizard.tags"}}
               @type="tag-chooser"
+              @format="full"
               as |field|
             >
               <field.Control
@@ -339,6 +311,7 @@ export default class PyritePublishWizard extends Component {
               @name="description"
               @title={{i18n "pyrite_extensions.wizard.description"}}
               @type="composer"
+              @format="full"
               as |field|
             >
               <field.Control @height={{320}} />
@@ -348,6 +321,7 @@ export default class PyritePublishWizard extends Component {
               @name="changelog"
               @title={{i18n "pyrite_extensions.wizard.changelog"}}
               @type="textarea"
+              @format="full"
               as |field|
             >
               <field.Control />
@@ -383,7 +357,9 @@ export default class PyritePublishWizard extends Component {
             {{/if}}
             <dt>{{i18n "pyrite_extensions.wizard.permissions"}}</dt>
             <dd>
-              <PyritePermissionList @permissions={{this.manifest.permissions}} />
+              <PyritePermissionList
+                @permissions={{this.manifest.permissions}}
+              />
             </dd>
           </dl>
 

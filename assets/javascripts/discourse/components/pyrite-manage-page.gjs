@@ -1,24 +1,27 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
+import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { stagePackage } from "../lib/pyrite-upload";
-import PyriteModerationForm from "./pyrite-moderation-form";
+import PyriteModerationModal from "./pyrite-moderation-modal";
+import PyritePackageDropzone from "./pyrite-package-dropzone";
 import PyritePermissionList from "./pyrite-permission-list";
 import PyritePlatformList from "./pyrite-platform-list";
+import PyriteSeverity from "./pyrite-severity";
 import PyriteStatusBadge from "./pyrite-status-badge";
 
 export default class PyriteManagePage extends Component {
+  @service modal;
+
   @tracked extension = this.args.extension;
-  // { version } while the status form is open; version is null for the package.
-  @tracked editing = null;
   @tracked staged = null;
-  @tracked changelog = "";
   @tracked uploading = false;
   @tracked publishing = false;
   @tracked error = null;
@@ -28,11 +31,11 @@ export default class PyriteManagePage extends Component {
   }
 
   get releases() {
-    return this.extension.release_details.map((release) => ({
-      ...release,
-      date: release.published_at?.slice(0, 10),
-      sizeKb: Math.max(1, Math.round(release.size / 1024)),
-    }));
+    return this.extension.release_details;
+  }
+
+  get adminUrl() {
+    return `/admin/plugins/discourse-pyrite-ide-extensions/registry/${this.extension.id}`;
   }
 
   get packageLevel() {
@@ -55,30 +58,30 @@ export default class PyriteManagePage extends Component {
     this.extension = (await ajax(`${this.extUrl}.json`)).extension;
   }
 
+  changeStatus(version, subject) {
+    this.modal.show(PyriteModerationModal, {
+      model: {
+        extId: this.extension.id,
+        version,
+        subject,
+        staff: this.extension.staff,
+        onDone: () => this.refresh(),
+      },
+    });
+  }
+
   @action
   editPackage() {
-    this.editing = { version: null };
+    this.changeStatus(null, this.extension.name);
   }
 
   @action
   editRelease(version) {
-    this.editing = { version };
+    this.changeStatus(version, version);
   }
 
   @action
-  closeForm() {
-    this.editing = null;
-  }
-
-  @action
-  async statusChanged() {
-    this.editing = null;
-    await this.refresh();
-  }
-
-  @action
-  async pick(event) {
-    const file = event.target.files[0];
+  async pick(file) {
     if (!file) {
       return;
     }
@@ -95,12 +98,7 @@ export default class PyriteManagePage extends Component {
   }
 
   @action
-  setChangelog(event) {
-    this.changelog = event.target.value;
-  }
-
-  @action
-  async publish() {
+  async publish({ changelog }) {
     this.error = null;
     this.publishing = true;
     try {
@@ -108,11 +106,10 @@ export default class PyriteManagePage extends Component {
         type: "POST",
         data: {
           upload_id: this.staged.upload_id,
-          changelog: this.changelog,
+          changelog: changelog ?? "",
         },
       });
       this.staged = null;
-      this.changelog = "";
       await this.refresh();
     } catch (e) {
       this.error = extractError(e);
@@ -124,22 +121,24 @@ export default class PyriteManagePage extends Component {
   <template>
     <div class="pyrite-manage">
       <header class="pyrite-manage__header">
-        <h1 class="pyrite-manage__title">{{this.extension.name}}</h1>
-        <code class="pyrite-manage__id">{{this.extension.id}}</code>
-        {{#if this.extension.topic_url}}
-          <a class="pyrite-manage__topic" href={{this.extension.topic_url}}>
-            {{dIcon "arrow-left"}}
-            {{i18n "pyrite_extensions.manage.back_to_topic"}}
-          </a>
-        {{/if}}
-        {{#if this.extension.staff}}
-          <a
-            class="pyrite-manage__admin"
-            href="/admin/plugins/discourse-pyrite-ide-extensions/registry"
-          >
-            {{i18n "pyrite_extensions.admin.title"}}
-          </a>
-        {{/if}}
+        <div class="pyrite-manage__heading">
+          <h1 class="pyrite-manage__title">{{this.extension.name}}</h1>
+          <span class="pyrite-manage__id">{{this.extension.id}}</span>
+        </div>
+        <div class="pyrite-manage__links">
+          {{#if this.extension.topic_url}}
+            <a class="pyrite-manage__topic" href={{this.extension.topic_url}}>
+              {{dIcon "arrow-left"}}
+              {{i18n "pyrite_extensions.manage.back_to_topic"}}
+            </a>
+          {{/if}}
+          {{#if this.extension.staff}}
+            <a class="pyrite-manage__admin" href={{this.adminUrl}}>
+              {{dIcon "shield-halved"}}
+              {{i18n "pyrite_extensions.admin.title"}}
+            </a>
+          {{/if}}
+        </div>
       </header>
 
       {{#if this.error}}
@@ -148,15 +147,18 @@ export default class PyriteManagePage extends Component {
         </div>
       {{/if}}
 
-      <section class="pyrite-manage__section">
+      <section class="pyrite-manage__section pyrite-manage__package">
         <div class="pyrite-manage__section-header">
           <h2>{{i18n "pyrite_extensions.manage.package"}}</h2>
-          <PyriteStatusBadge @level={{this.packageLevel}} />
           <DButton
-            class="btn-default pyrite-manage__edit-package"
+            class="btn-default btn-small pyrite-manage__edit-package"
             @label="pyrite_extensions.manage.change_status"
             @action={{this.editPackage}}
           />
+        </div>
+        <div class="pyrite-manage__standing">
+          <PyriteStatusBadge @level={{this.packageLevel}} />
+          <PyriteSeverity @severity={{this.extension.moderation.severity}} />
         </div>
         {{#if this.packageFlagged}}
           <p class="pyrite-manage__message">
@@ -167,40 +169,68 @@ export default class PyriteManagePage extends Component {
 
       <section class="pyrite-manage__section">
         <h2>{{i18n "pyrite_extensions.manage.releases"}}</h2>
-        <table class="pyrite-table pyrite-manage__releases">
-          <thead>
-            <tr>
-              <th>{{i18n "pyrite_extensions.manage.version"}}</th>
-              <th>{{i18n "pyrite_extensions.manage.published"}}</th>
-              <th>{{i18n "pyrite_extensions.manage.downloads"}}</th>
-              <th>{{i18n "pyrite_extensions.manage.status"}}</th>
-              <th></th>
+        <table class="d-table pyrite-manage__releases">
+          <thead class="d-table__header">
+            <tr class="d-table__row">
+              <th class="d-table__header-cell">
+                {{i18n "pyrite_extensions.manage.version"}}
+              </th>
+              <th class="d-table__header-cell">
+                {{i18n "pyrite_extensions.manage.status"}}
+              </th>
+              <th class="d-table__header-cell">
+                {{i18n "pyrite_extensions.manage.published"}}
+              </th>
+              <th class="d-table__header-cell">
+                {{i18n "pyrite_extensions.manage.downloads"}}
+              </th>
+              <th class="d-table__header-cell"></th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="d-table__body">
             {{#each this.releases as |release|}}
               <tr
-                class="pyrite-manage__release"
+                class="d-table__row pyrite-manage__release"
                 data-version={{release.version}}
               >
-                <td><code>{{release.version}}</code></td>
-                <td>{{release.date}}</td>
-                <td>{{release.downloads_count}}</td>
-                <td>
-                  <PyriteStatusBadge @level={{release.moderation_level}} />
+                <td class="d-table__cell --overview">
+                  <div class="d-table__overview-name">{{release.version}}</div>
                   {{#if release.moderation_message}}
-                    <span class="pyrite-manage__message">
+                    <div class="d-table__overview-about pyrite-manage__message">
                       {{release.moderation_message}}
-                    </span>
+                    </div>
                   {{/if}}
                 </td>
-                <td>
-                  <DButton
-                    class="btn-flat pyrite-manage__edit-release"
-                    @label="pyrite_extensions.manage.change_status"
-                    @action={{this.editRelease}}
-                    @actionParam={{release.version}}
-                  />
+                <td class="d-table__cell --detail">
+                  <div class="d-table__mobile-label">
+                    {{i18n "pyrite_extensions.manage.status"}}
+                  </div>
+                  <div class="d-table__value-wrapper">
+                    <PyriteStatusBadge @level={{release.moderation_level}} />
+                    <PyriteSeverity @severity={{release.moderation_severity}} />
+                  </div>
+                </td>
+                <td class="d-table__cell --detail pyrite-manage__date">
+                  <div class="d-table__mobile-label">
+                    {{i18n "pyrite_extensions.manage.published"}}
+                  </div>
+                  {{dFormatDate release.published_at leaveAgo="true"}}
+                </td>
+                <td class="d-table__cell --detail">
+                  <div class="d-table__mobile-label">
+                    {{i18n "pyrite_extensions.manage.downloads"}}
+                  </div>
+                  {{release.downloads_count}}
+                </td>
+                <td class="d-table__cell --controls">
+                  <div class="d-table__cell-actions">
+                    <DButton
+                      class="btn-default btn-small pyrite-manage__edit-release"
+                      @label="pyrite_extensions.manage.change_status"
+                      @action={{this.editRelease}}
+                      @actionParam={{release.version}}
+                    />
+                  </div>
                 </td>
               </tr>
             {{/each}}
@@ -208,32 +238,11 @@ export default class PyriteManagePage extends Component {
         </table>
       </section>
 
-      {{#if this.editing}}
-        <section class="pyrite-manage__section pyrite-manage__status-form">
-          <h2>
-            {{#if this.editing.version}}
-              {{this.editing.version}}
-            {{else}}
-              {{i18n "pyrite_extensions.manage.package"}}
-            {{/if}}
-          </h2>
-          <PyriteModerationForm
-            @extId={{this.extension.id}}
-            @version={{this.editing.version}}
-            @staff={{this.extension.staff}}
-            @onDone={{this.statusChanged}}
-            @onCancel={{this.closeForm}}
-          />
-        </section>
-      {{/if}}
-
       <section class="pyrite-manage__section pyrite-manage__new-release">
         <h2>{{i18n "pyrite_extensions.manage.new_release"}}</h2>
-        <input
-          type="file"
-          accept=".pyrix,.zip"
-          class="pyrite-manage__file"
-          {{on "change" this.pick}}
+        <PyritePackageDropzone
+          class="--compact pyrite-manage__dropzone"
+          @onFile={{this.pick}}
         />
         {{#if this.uploading}}
           <div class="pyrite-manage__status" role="status">
@@ -264,20 +273,29 @@ export default class PyriteManagePage extends Component {
               {{i18n "pyrite_extensions.manage.wrong_package"}}
             </div>
           {{/if}}
-          <label class="pyrite-manage__changelog">
-            <span>{{i18n "pyrite_extensions.wizard.changelog"}}</span>
-            <textarea
-              value={{this.changelog}}
-              {{on "input" this.setChangelog}}
-            ></textarea>
-          </label>
-          <DButton
-            class="btn-primary pyrite-manage__publish"
-            @label="pyrite_extensions.wizard.publish"
-            @action={{this.publish}}
-            @disabled={{if this.canPublish false true}}
-            @isLoading={{this.publishing}}
-          />
+          <Form
+            @onSubmit={{this.publish}}
+            class="pyrite-manage__release-form"
+            as |form|
+          >
+            <form.Field
+              @name="changelog"
+              @title={{i18n "pyrite_extensions.wizard.changelog"}}
+              @type="textarea"
+              @format="full"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+            <form.Actions>
+              <form.Submit
+                class="pyrite-manage__publish"
+                @label="pyrite_extensions.wizard.publish"
+                @disabled={{if this.canPublish false true}}
+                @isLoading={{this.publishing}}
+              />
+            </form.Actions>
+          </Form>
         {{/if}}
       </section>
     </div>

@@ -2,12 +2,13 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { registerDestructor } from "@ember/destroyable";
-import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat, fn } from "@ember/helper";
 import { service } from "@ember/service";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import DMenu from "discourse/float-kit/components/d-menu";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import {
@@ -116,6 +117,7 @@ export default class PyriteInstallPage extends Component {
     return this.args.extension.releases.map((entry) => ({
       version: entry.version,
       selected: entry.version === this.release.version,
+      level: entry.level && entry.level !== "none" ? entry.level : null,
     }));
   }
 
@@ -149,8 +151,16 @@ export default class PyriteInstallPage extends Component {
   }
 
   @action
-  changeVersion(event) {
-    this.router.transitionTo({ queryParams: { version: event.target.value } });
+  onRegisterVersionMenu(api) {
+    this.versionMenu = api;
+  }
+
+  @action
+  changeVersion(version) {
+    this.versionMenu?.close();
+    if (version !== this.release.version) {
+      this.router.transitionTo({ queryParams: { version } });
+    }
   }
 
   // Browsers cannot report whether a protocol handler exists; losing focus is the only signal.
@@ -191,17 +201,46 @@ export default class PyriteInstallPage extends Component {
               {{/if}}
             </div>
           </div>
-          <select
-            class="pyrite-install__version"
-            aria-label={{i18n "pyrite_extensions.install.version"}}
-            {{on "change" this.changeVersion}}
+          <DMenu
+            @identifier="pyrite-install-version"
+            @title={{i18n "pyrite_extensions.install.version"}}
+            @placement="bottom-end"
+            @triggerClass="btn-default btn-small pyrite-install__version"
+            @onRegisterApi={{this.onRegisterVersionMenu}}
           >
-            {{#each this.versions as |entry|}}
-              <option value={{entry.version}} selected={{entry.selected}}>
-                v{{entry.version}}
-              </option>
-            {{/each}}
-          </select>
+            <:trigger>
+              <span class="d-button-label">v{{@release.version}}</span>
+              {{dIcon "angle-down"}}
+            </:trigger>
+            <:content>
+              <DDropdownMenu class="pyrite-install__versions" as |dropdown|>
+                {{#each this.versions as |entry|}}
+                  <dropdown.item
+                    class="pyrite-install__version-option
+                      {{if entry.selected '--selected'}}"
+                    data-version={{entry.version}}
+                  >
+                    <DButton
+                      class="btn-transparent"
+                      @icon={{if entry.selected "check" "blank"}}
+                      @translatedLabel={{concat "v" entry.version}}
+                      @action={{fn this.changeVersion entry.version}}
+                    >
+                      {{#if entry.level}}
+                        <span
+                          class="pyrite-install__version-level --{{entry.level}}"
+                        >
+                          {{i18n
+                            (concat "pyrite_extensions.status." entry.level)
+                          }}
+                        </span>
+                      {{/if}}
+                    </DButton>
+                  </dropdown.item>
+                {{/each}}
+              </DDropdownMenu>
+            </:content>
+          </DMenu>
         </header>
 
         {{#if @release.manifest.permissions.length}}

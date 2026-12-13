@@ -116,11 +116,19 @@ cached for five minutes.
 Admin interface
 ---------------
 The staff registry page is /admin/plugins/discourse-pyrite-ide-extensions/registry.
-It uses Discourse's admin plugin configuration route and sidebar registration,
-with the existing staff-only backend checks. The previous /pyrite/admin page
+Each package has its own moderation page at .../registry/:id (scoped ids keep
+their slash). Both use Discourse's admin plugin configuration route and sidebar
+registration, with the existing staff-only backend checks. The previous /pyrite/admin page
 is removed. Authors still use /pyrite/manage/:id to publish new releases and
 manage their own plugins; installation and first publication keep their
 existing public page routes.
+
+Translations
+------------
+Every client and server string ships in English and Simplified Chinese
+(config/locales/*.en.yml and *.zh_CN.yml). spec/lib/pyrite_extensions/locales_spec.rb
+fails when the two key sets drift apart. The registry block written into topics
+uses the site's default locale.
 
 Development
 -----------

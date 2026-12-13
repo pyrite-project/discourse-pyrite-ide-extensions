@@ -114,15 +114,13 @@ module PyriteExtensions
       type = CALLOUT_TYPES[state.level]
       return if type.nil?
 
-      title =
-        (
-          if state.severity
-            "#{state.severity.capitalize} #{status_label(state.level).downcase}"
-          else
-            status_label(state.level)
-          end
-        )
-      text = [title, state.message.to_s.squish.presence].compact.join(': ')
+      title = status_label(state.level)
+      if state.severity
+        severity = translate("moderation.severity.#{state.severity}")
+        title = translate("moderation.severity_title", severity:, status: title.downcase)
+      end
+      message = state.message.to_s.squish.presence
+      text = message ? translate("block.callout", title:, message:) : title
       "> [!#{type}] #{text}"
     end
 
@@ -138,11 +136,16 @@ module PyriteExtensions
     end
 
     def status_label(level)
-      I18n.t("pyrite_extensions.moderation.status.#{level}", locale: SiteSetting.default_locale)
+      translate("moderation.status.#{level}")
     end
 
     def t(key)
-      I18n.t("pyrite_extensions.block.#{key}", locale: SiteSetting.default_locale)
+      translate("block.#{key}")
+    end
+
+    # The block is stored in the post, so it is written in the site's language.
+    def translate(key, **options)
+      I18n.t("pyrite_extensions.#{key}", locale: SiteSetting.default_locale, **options)
     end
 
     def cell(value)

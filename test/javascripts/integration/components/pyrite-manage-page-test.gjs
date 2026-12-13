@@ -1,7 +1,9 @@
-import { click, fillIn, render, triggerEvent } from "@ember/test-helpers";
+import { click, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import PyriteManagePage from "discourse/plugins/discourse-pyrite-ide-extensions/discourse/components/pyrite-manage-page";
 
 function buildExtension(overrides = {}) {
@@ -51,9 +53,13 @@ const staged = (overrides = {}) => ({
 });
 
 async function chooseFile() {
-  await triggerEvent(".pyrite-manage__file", "change", {
-    files: [new File(["zip"], "hello.pyrix")],
-  });
+  await triggerEvent(
+    ".pyrite-manage__dropzone .pyrite-dropzone__file",
+    "change",
+    {
+      files: [new File(["zip"], "hello.pyrix")],
+    }
+  );
 }
 
 module("Integration | Component | pyrite-manage-page", function (hooks) {
@@ -67,6 +73,7 @@ module("Integration | Component | pyrite-manage-page", function (hooks) {
 
     assert.dom(".pyrite-manage__title").hasText("Hello");
     assert.dom(".pyrite-manage__id").hasText("@my-org/hello");
+    assert.dom(".pyrite-manage__releases.d-table").exists();
     assert.dom(".pyrite-manage__release").exists({ count: 2 });
     assert
       .dom(".pyrite-manage__release[data-version='1.1.0']")
@@ -92,23 +99,66 @@ module("Integration | Component | pyrite-manage-page", function (hooks) {
     await render(
       <template><PyriteManagePage @extension={{staff}} /></template>
     );
-    assert.dom(".pyrite-manage__admin").exists();
+    assert
+      .dom(".pyrite-manage__admin")
+      .hasAttribute(
+        "href",
+        "/admin/plugins/discourse-pyrite-ide-extensions/registry/@my-org/hello"
+      );
   });
 
-  test("opens the status form for one release, then for the package", async function (assert) {
+  test("changes the status of one release, then of the package, in a modal", async function (assert) {
+    const posted = [];
+    pretender.post(
+      "/pyrite/registry/extensions/@my-org/hello/moderation.json",
+      (request) => {
+        posted.push(new URLSearchParams(request.requestBody));
+        return response({ success: "OK" });
+      }
+    );
+    pretender.get("/pyrite/registry/extensions/@my-org/hello.json", () =>
+      response({
+        extension: buildExtension({
+          moderation: { level: "deprecated", message: "Use Hello 2" },
+        }),
+      })
+    );
     const extension = buildExtension();
     await render(
-      <template><PyriteManagePage @extension={{extension}} /></template>
+      <template>
+        <PyriteManagePage @extension={{extension}} />
+        <ModalContainer />
+      </template>
     );
-    assert.dom(".pyrite-manage__status-form").doesNotExist();
+    assert.dom(".pyrite-moderation-modal").doesNotExist();
 
     await click(
       ".pyrite-manage__release[data-version='1.1.0'] .pyrite-manage__edit-release"
     );
-    assert.dom(".pyrite-manage__status-form h2").hasText("1.1.0");
+    assert
+      .dom(".pyrite-moderation-modal .d-modal__subtitle-text")
+      .hasText("1.1.0");
+    await click(
+      ".pyrite-moderation-modal .d-modal__dismiss-action-button, .pyrite-moderation-modal .modal-close"
+    );
+    assert.dom(".pyrite-moderation-modal").doesNotExist();
 
     await click(".pyrite-manage__edit-package");
-    assert.dom(".pyrite-manage__status-form h2").hasText("Package");
+    assert
+      .dom(".pyrite-moderation-modal .d-modal__subtitle-text")
+      .hasText("Hello");
+    await formKit(".pyrite-moderation-form")
+      .field("level")
+      .select("deprecated");
+    await formKit(".pyrite-moderation-form")
+      .field("public_message")
+      .fillIn("Use Hello 2");
+    await formKit(".pyrite-moderation-form").submit();
+
+    assert.strictEqual(posted.length, 1);
+    assert.strictEqual(posted[0].get("level"), "deprecated");
+    assert.dom(".pyrite-moderation-modal").doesNotExist();
+    assert.dom(".pyrite-manage__package").includesText("Use Hello 2");
   });
 
   test("publishes a new version and shows it afterwards", async function (assert) {
@@ -149,7 +199,9 @@ module("Integration | Component | pyrite-manage-page", function (hooks) {
     assert.dom(".pyrite-wizard__summary").includesText("1.2.0");
     assert.dom(".pyrite-manage__publish").isNotDisabled();
 
-    await fillIn(".pyrite-manage__changelog textarea", "Faster startup");
+    await formKit(".pyrite-manage__release-form")
+      .field("changelog")
+      .fillIn("Faster startup");
     await click(".pyrite-manage__publish");
 
     assert.strictEqual(published.get("upload_id"), "9");

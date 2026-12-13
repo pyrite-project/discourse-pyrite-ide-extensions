@@ -1,4 +1,4 @@
-import { currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import PreloadStore from "discourse/lib/preload-store";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -17,6 +17,16 @@ const plugin = {
   },
 };
 
+const beta = {
+  id: "@my-org/beta",
+  name: "Beta",
+  owner_username: "ann",
+  moderation_level: "none",
+  releases_count: 0,
+  flagged_releases_count: 0,
+  updated_at: "2026-11-02T09:30:00.000Z",
+};
+
 acceptance("Pyrite extensions | Admin registry", function (needs) {
   needs.user({ admin: true, moderator: false, staff: true });
   needs.settings({ pyrite_extensions_enabled: true });
@@ -30,8 +40,15 @@ acceptance("Pyrite extensions | Admin registry", function (needs) {
     server.get(`/admin/plugins/${PLUGIN_ID}.json`, () =>
       helper.response(plugin)
     );
-    server.get("/pyrite/registry/admin/extensions.json", () =>
-      helper.response({ extensions: [], meta: { total: 0, page_size: 30 } })
+    server.get("/pyrite/registry/admin/extensions.json", (request) =>
+      helper.response(
+        request.queryParams.q === "beta"
+          ? { extensions: [beta], meta: { total: 1, page_size: 30 } }
+          : { extensions: [], meta: { total: 0, page_size: 30 } }
+      )
+    );
+    server.get("/pyrite/registry/admin/extensions/@my-org/beta.json", () =>
+      helper.response({ extension: { ...beta, releases: [], events: [] } })
     );
   });
 
@@ -44,5 +61,24 @@ acceptance("Pyrite extensions | Admin registry", function (needs) {
     assert
       .dom(`[data-link-name='admin_plugin_${PLUGIN_ID}']`)
       .includesText("Plugin registry");
+  });
+
+  test("opens a package's moderation page from the list, scoped ids included", async function (assert) {
+    await visit(`/admin/plugins/${PLUGIN_ID}/registry?filter=beta`);
+    await click(
+      ".pyrite-admin__row[data-ext-id='@my-org/beta'] .pyrite-admin__review"
+    );
+
+    assert.strictEqual(
+      currentURL(),
+      `/admin/plugins/${PLUGIN_ID}/registry/@my-org/beta`
+    );
+    assert
+      .dom(".pyrite-admin-extension .d-page-subheader__title")
+      .hasText("Beta");
+    assert.dom(".pyrite-admin-extension__no-history").exists();
+
+    await click(".pyrite-admin-extension .back-button");
+    assert.strictEqual(currentURL(), `/admin/plugins/${PLUGIN_ID}/registry`);
   });
 });
