@@ -1,0 +1,126 @@
+zh_CN:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_pyrite_ide_extensions: "Pyrite IDE 插件"
+  js:
+    pyrite_extensions:
+      publish: "发布插件"
+      status:
+        none: "可用"
+        notice: "提示"
+        deprecated: "已弃用"
+        advisory: "安全公告"
+        withdrawn: "已撤回"
+        delisted: "已下架"
+        takedown: "已移除"
+      permissions:
+        ui:
+          view: "显示视图"
+          navigate: "切换页面"
+          notify: "发送通知"
+        file:
+          read: "读取工作区文件"
+          write: "修改工作区文件"
+        board:
+          read: "读取开发板文件"
+          write: "修改开发板文件"
+        editor:
+          read: "读取编辑器内容"
+          write: "修改编辑器内容"
+          keys: "接管编辑器按键"
+        persistence:
+          read: "读取插件私有存储"
+          write: "写入插件私有存储"
+        tab:
+          create: "打开标签页"
+          manage: "管理标签页"
+        settings:
+          read: "读取 IDE 设置"
+          write: "修改 IDE 设置"
+        serial:
+          read: "读取串口与 REPL"
+          write: "向串口与 REPL 发送"
+        data:
+          read: "读取主题与语言包等数据"
+          write: "提供主题与语言包等数据"
+        dialog:
+          show: "打开文件选择器"
+        runtime:
+          inspect: "检查设备运行时变量"
+      severity:
+        low: "低危"
+        moderate: "中危"
+        high: "高危"
+        critical: "严重"
+      moderation:
+        level: "状态"
+        severity: "严重程度"
+        public_message: "公开说明"
+        internal_note: "内部备注"
+        message_required: "请填写公开说明"
+        apply: "应用"
+        cancel: "取消"
+      manage:
+        back_to_topic: "返回话题"
+        package: "插件包"
+        releases: "版本"
+        version: "版本"
+        published: "发布时间"
+        downloads: "下载次数"
+        status: "状态"
+        change_status: "更改状态"
+        new_release: "新版本"
+        wrong_package: "此插件包的插件 ID 不同"
+      admin:
+        title: "插件仓库"
+        search: "按名称或 ID 搜索"
+        flagged_only: "仅显示已标记"
+        plugin: "插件"
+        owner: "所有者"
+        releases: "版本"
+        no_results: "没有插件"
+        history: "历史"
+        previous: "上一页"
+        next: "下一页"
+      install:
+        version: "版本"
+        permissions: "权限"
+        platforms: "平台"
+        launching: "正在打开 Pyrite IDE…"
+        sent: "已发送到 Pyrite IDE"
+        no_response: "Pyrite IDE 没有响应"
+        open_again: "再次打开"
+        open_anyway: "仍然打开"
+        download_ide: "下载 Pyrite IDE"
+        download_pyrix: "下载 .pyrix"
+        download_zip: ".zip"
+        back_to_topic: "返回话题"
+      wizard:
+        title: "发布插件"
+        step_package: "插件包"
+        step_details: "详情"
+        step_review: "确认"
+        drop_package: "拖入或选择 .pyrix 或 .zip 文件"
+        checking: "正在检查插件包…"
+        already_published: "此插件已发布"
+        invalid_url: "必须是 http 或 https 地址"
+        name: "名称"
+        id: "插件 ID"
+        version: "版本"
+        type: "类型"
+        platforms: "平台"
+        permissions: "权限"
+        none: "无"
+        topic_title: "标题"
+        summary: "简介"
+        repo_url: "代码仓库"
+        homepage_url: "主页"
+        license: "许可证"
+        tags: "标签"
+        description: "描述"
+        changelog: "更新日志"
+        back: "上一步"
+        next: "下一步"
+        publish: "发布"

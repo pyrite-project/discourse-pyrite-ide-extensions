@@ -32,6 +32,7 @@ have been removed; the Discourse frontend and Pyrite IDE must be updated togethe
   GET  /pyrite/registry/extensions/:id/releases/:version/package.pyrix
   GET  /pyrite/registry/extensions/:id/releases/:version/package.zip
   GET  /pyrite/registry/advisories.json?releases=hello@1.0.0,@alice/tool@2.0.0
+  GET  /pyrite/registry/trusted-origins.json
   POST /pyrite/registry/packages.json
   POST /pyrite/registry/extensions.json
   POST /pyrite/registry/extensions/:id/releases.json
@@ -84,6 +85,29 @@ The IDE derives the package path from the requested registry, ID, and version.
 There is no download_url field; metadata never selects a different download
 host. The manifest is the published version's manifest, while plugin-wide
 presentation fields (summary, repository, owner, topic) belong to extension.
+
+Registry origins
+----------------
+Staff list other registries in the pyrite_extensions_trusted_origins and
+pyrite_extensions_blocked_origins site settings. Pyrite IDE reads them only
+from its built-in registry (meow.flowecho.org) and keeps a local copy, so the
+lists stay in force while that site is offline. Trusted registries install
+without a confirmation; blocked registries cannot install at all. Other sites
+serve the same endpoint, but the IDE ignores it there.
+
+  {
+    "trusted": ["https://forum.example.org", "https://example.org/forum"],
+    "blocked": ["https://evil.example"],
+    "updated_at": "2026-12-13T08:00:00Z"
+  }
+
+Entries must be https origins with an optional sub-folder path and no user
+info, query or fragment. They are served normalized: lowercase host, default
+port and trailing slash removed, duplicates dropped. Saving an origin on both
+lists is rejected; should one end up on both anyway, it is served as blocked
+only. updated_at is when either list last changed (null if never set). The
+response is public, needs no login even on login-required sites, and may be
+cached for five minutes.
 
 Admin interface
 ---------------

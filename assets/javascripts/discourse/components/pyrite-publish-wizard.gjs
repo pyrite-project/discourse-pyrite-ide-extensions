@@ -12,6 +12,8 @@ import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { stagePackage } from "../lib/pyrite-upload";
+import PyritePermissionList from "./pyrite-permission-list";
+import PyritePlatformList from "./pyrite-platform-list";
 
 const STEPS = ["package", "details", "review"];
 const SUMMARY_MAX = 280;
@@ -236,23 +238,11 @@ export default class PyritePublishWizard extends Component {
               <dd>{{this.manifest.type}}</dd>
               <dt>{{i18n "pyrite_extensions.wizard.platforms"}}</dt>
               <dd>
-                <ul class="pyrite-chips">
-                  {{#each this.manifest.platforms as |platform|}}
-                    <li class="pyrite-chips__chip">{{platform}}</li>
-                  {{/each}}
-                </ul>
+                <PyritePlatformList @platforms={{this.manifest.platforms}} />
               </dd>
               <dt>{{i18n "pyrite_extensions.wizard.permissions"}}</dt>
               <dd>
-                <ul class="pyrite-chips">
-                  {{#each this.manifest.permissions as |permission|}}
-                    <li class="pyrite-chips__chip">{{permission}}</li>
-                  {{else}}
-                    <li class="pyrite-chips__chip --empty">
-                      {{i18n "pyrite_extensions.wizard.none"}}
-                    </li>
-                  {{/each}}
-                </ul>
+                <PyritePermissionList @permissions={{this.manifest.permissions}} />
               </dd>
             </dl>
           {{/if}}
@@ -381,6 +371,10 @@ export default class PyritePublishWizard extends Component {
             <dd>{{this.details.title}}</dd>
             <dt>{{i18n "pyrite_extensions.wizard.version"}}</dt>
             <dd>{{this.manifest.version}}</dd>
+            <dt>{{i18n "pyrite_extensions.wizard.platforms"}}</dt>
+            <dd>
+              <PyritePlatformList @platforms={{this.manifest.platforms}} />
+            </dd>
             <dt>{{i18n "pyrite_extensions.wizard.summary"}}</dt>
             <dd>{{this.details.summary}}</dd>
             {{#if this.details.license}}
@@ -389,15 +383,7 @@ export default class PyritePublishWizard extends Component {
             {{/if}}
             <dt>{{i18n "pyrite_extensions.wizard.permissions"}}</dt>
             <dd>
-              <ul class="pyrite-chips">
-                {{#each this.manifest.permissions as |permission|}}
-                  <li class="pyrite-chips__chip">{{permission}}</li>
-                {{else}}
-                  <li class="pyrite-chips__chip --empty">
-                    {{i18n "pyrite_extensions.wizard.none"}}
-                  </li>
-                {{/each}}
-              </ul>
+              <PyritePermissionList @permissions={{this.manifest.permissions}} />
             </dd>
           </dl>
 

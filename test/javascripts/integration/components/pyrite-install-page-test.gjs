@@ -15,7 +15,10 @@ const extension = {
 function buildRelease(overrides = {}) {
   return {
     version: "1.2.0",
-    manifest: { permissions: ["editor.read"] },
+    manifest: {
+      permissions: ["editor.read", "future.thing"],
+      platforms: ["windows", "macos"],
+    },
     installable: true,
     moderation: { level: "none" },
     ...overrides,
@@ -51,7 +54,18 @@ module("Integration | Component | pyrite-install-page", function (hooks) {
       )
     );
     assert.dom(".pyrite-install__name").hasText("Hello");
-    assert.dom(".pyrite-install__permission").hasText("editor.read");
+    assert
+      .dom(".pyrite-install__permissions [data-permission='editor.read']")
+      .hasText("Read editor content");
+    assert
+      .dom(".pyrite-install__permissions [data-permission='future.thing']")
+      .hasText("future.thing");
+    assert.dom(".pyrite-install__platforms [data-platform='macos']").hasText("macOS");
+    assert
+      .dom(".pyrite-install__platforms [data-platform='windows'] .d-icon")
+      .exists();
+    assert.dom(".pyrite-install__license").hasText("MIT");
+    assert.dom(".pyrite-install__card").doesNotIncludeText("·");
     assert.dom(".pyrite-install__status").hasText("Opening Pyrite IDE…");
     assert.dom(".pyrite-install__open").hasText("Open again");
   });
@@ -115,7 +129,9 @@ module("Integration | Component | pyrite-install-page", function (hooks) {
     );
 
     assert.strictEqual(this.launched.length, 0);
-    assert.dom(".pyrite-install__banner").includesText("High");
+    assert.dom(".pyrite-install__severity.--high").hasText("High");
+    assert.dom(".pyrite-install__severity .d-icon").exists();
+    assert.dom(".pyrite-install__banner strong").hasText("Advisory");
     assert
       .dom(".pyrite-install__banner")
       .includesText("Reads files outside the workspace");

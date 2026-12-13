@@ -8,6 +8,11 @@ en:
     pyrite_extensions_max_unpacked_size_mb: "Largest total unpacked size accepted for an extension package, in MB."
     pyrite_extensions_author_withdraw_window_hours: "How long after publishing authors can withdraw a version themselves. Set to 0 to allow only staff to withdraw versions."
     pyrite_extensions_ide_download_url: "Where the extension install page sends people to download Pyrite IDE."
+    pyrite_extensions_trusted_origins: "Other extension registries Pyrite IDE trusts without asking, such as https://forum.example.org or https://example.org/forum. Only read from the official registry."
+    pyrite_extensions_blocked_origins: "Extension registries Pyrite IDE refuses to install from. Only read from the official registry."
+    errors:
+      pyrite_extensions_invalid_origin: "Each entry must be an https address such as https://forum.example.org, optionally with a sub-folder, and without a query or fragment."
+      pyrite_extensions_listed_twice: "A registry cannot be both trusted and blocked."
   activerecord:
     attributes:
       pyrite_extensions/extension:
@@ -34,9 +39,13 @@ en:
     block:
       summary: "Summary"
       latest: "Latest"
+      published: "Published"
+      size: "Size"
       compatibility: "Compatibility"
       permissions: "Permissions"
       author: "Author"
+      repository: "Repository"
+      license: "License"
       install: "Install"
       open_in_ide: "Open in Pyrite IDE"
       versions: "Versions"

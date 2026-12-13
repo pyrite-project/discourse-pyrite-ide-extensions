@@ -22,12 +22,30 @@ RSpec.describe PyriteExtensions::ManagedBlock do
       expect(raw).to start_with(described_class::START_MARKER)
       expect(raw).to end_with("#{described_class::END_MARKER}\n\nMy **description**")
       expect(raw).to include("| **Summary** | Says hello |")
-      expect(raw).to include("@#{owner.username} · [Repository](<https://example.com/repo>) · MIT")
-      expect(raw).to include("| **Compatibility** | Windows · Linux |")
-      expect(raw).to include("| **Permissions** | `ui.view` |")
+      expect(raw).to include("| **Author** | @#{owner.username} |")
+      expect(raw).to include("| **Repository** | <https://example.com/repo> |")
+      expect(raw).to include("| **License** | MIT |")
+      expect(raw).to include("| **Latest** | 1.0.0 |")
+      expect(raw).to include(
+        "| **Compatibility** | [wrap=pyrite-platform id=windows]Windows[/wrap] " \
+          "[wrap=pyrite-platform id=linux]Linux[/wrap] |",
+      )
+      expect(raw).to include("| **Permissions** | [wrap=pyrite-permission id=ui.view]ui.view[/wrap] |")
+      expect(raw).not_to include("·")
       expect(raw).to include(
         "[Open in Pyrite IDE](#{Discourse.base_url}/pyrite/install/#{extension.ext_id})",
       )
+    end
+
+    it "leaves out optional author rows and keeps odd permission ids as plain code" do
+      extension.update!(repo_url: nil, license: nil)
+      release.update!(manifest: release.manifest.merge("permissions" => ["odd id]"]))
+
+      raw = described_class.compose(extension.reload, nil)
+
+      expect(raw).not_to include("**Repository**")
+      expect(raw).not_to include("**License**")
+      expect(raw).to include("| **Permissions** | `odd id]` |")
     end
 
     it "returns only the block when there is no description" do

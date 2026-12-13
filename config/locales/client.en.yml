@@ -15,6 +15,40 @@ en:
         withdrawn: "Withdrawn"
         delisted: "Delisted"
         takedown: "Removed"
+      permissions:
+        ui:
+          view: "Show a view"
+          navigate: "Switch pages"
+          notify: "Send notifications"
+        file:
+          read: "Read workspace files"
+          write: "Change workspace files"
+        board:
+          read: "Read board files"
+          write: "Change board files"
+        editor:
+          read: "Read editor content"
+          write: "Change editor content"
+          keys: "Take over editor keys"
+        persistence:
+          read: "Read private plugin storage"
+          write: "Write private plugin storage"
+        tab:
+          create: "Open tabs"
+          manage: "Manage tabs"
+        settings:
+          read: "Read IDE settings"
+          write: "Change IDE settings"
+        serial:
+          read: "Read serial port and REPL"
+          write: "Send to serial port and REPL"
+        data:
+          read: "Read themes, language packs and other data"
+          write: "Provide themes, language packs and other data"
+        dialog:
+          show: "Open file pickers"
+        runtime:
+          inspect: "Inspect device runtime variables"
       severity:
         low: "Low"
         moderate: "Moderate"
@@ -52,6 +86,8 @@ en:
         next: "Next"
       install:
         version: "Version"
+        permissions: "Permissions"
+        platforms: "Platforms"
         launching: "Opening Pyrite IDE…"
         sent: "Sent to Pyrite IDE"
         no_response: "No response from Pyrite IDE"

@@ -15,6 +15,7 @@ module PyriteExtensions
       'macos' => 'macOS',
       'android' => 'Android'
     }.freeze
+    WRAPPABLE_ID = /\A[a-z0-9][a-z0-9._-]*\z/
     CALLOUT_TYPES = {
       notice: 'note',
       deprecated: 'warning',
@@ -52,40 +53,41 @@ module PyriteExtensions
     def table_for(extension, latest)
       rows = [[t(:summary), extension.summary]]
       if latest
-        rows << [t(:latest), latest_cell(latest)]
-        rows << [
-          t(:compatibility),
-          latest.manifest_platforms.map { |p| PLATFORM_LABELS.fetch(p, p) }.join(' · ')
-        ]
+        rows << [t(:latest), latest.version]
+        rows << [t(:published), latest.published_at.to_date.iso8601]
+        rows << [t(:size), ActiveSupport::NumberHelper.number_to_human_size(latest.size)]
+        rows << [t(:compatibility), platforms_cell(latest)]
         rows << [t(:permissions), permissions_cell(latest)]
       end
-      rows << [t(:author), author_cell(extension)]
+      rows << [t(:author), "@#{extension.owner.username}"]
+      rows << [t(:repository), "<#{extension.repo_url}>"] if extension.repo_url.present?
+      rows << [t(:license), extension.license] if extension.license.present?
       rows << [t(:install), install_cell(extension, latest)] if latest && !latest.blocks_install?
       ['| | |', '|---|---|', *rows.map { |label, value| "| **#{label}** | #{cell(value)} |" }]
     end
 
-    def latest_cell(latest)
-      size = ActiveSupport::NumberHelper.number_to_human_size(latest.size)
-      "#{latest.version} (#{latest.published_at.to_date.iso8601}), #{size}"
+    # Each entry is wrapped so the browser can show it with an icon and a readable label;
+    # search, email and the API keep the plain text.
+    def platforms_cell(latest)
+      latest.manifest_platforms.map { |p| wrap('pyrite-platform', p, PLATFORM_LABELS.fetch(p, p)) }.join(' ')
     end
 
     def permissions_cell(latest)
-      latest.manifest_permissions.map { |permission| "`#{permission}`" }.join(', ').presence ||
-        t(:none)
+      latest
+        .manifest_permissions
+        .map { |p| p.match?(WRAPPABLE_ID) ? wrap('pyrite-permission', p, p) : "`#{p}`" }
+        .join(' ')
+        .presence || t(:none)
     end
 
-    def author_cell(extension)
-      [
-        "@#{extension.owner.username}",
-        extension.repo_url.presence && "[Repository](<#{extension.repo_url}>)",
-        extension.license.presence
-      ].compact.join(' · ')
+    def wrap(kind, id, text)
+      "[wrap=#{kind} id=#{id}]#{text}[/wrap]"
     end
 
     def install_cell(extension, latest)
       base = "#{Discourse.base_url}/pyrite"
       package = "#{base}/registry/extensions/#{extension.ext_id}/releases/#{latest.version}/package"
-      "[#{t(:open_in_ide)}](#{base}/install/#{extension.ext_id}) · [.pyrix](#{package}.pyrix) · [.zip](#{package}.zip)"
+      "[#{t(:open_in_ide)}](#{base}/install/#{extension.ext_id}) [.pyrix](#{package}.pyrix) [.zip](#{package}.zip)"
     end
 
     def versions_for(extension)

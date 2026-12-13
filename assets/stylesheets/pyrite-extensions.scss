@@ -9,6 +9,11 @@
   text-decoration: none;
 }
 
+.cooked .pyrite-package-link {
+  margin-right: 0.25em;
+  text-decoration: none;
+}
+
 .cooked blockquote.pyrite-callout {
   --pyrite-callout-color: var(--tertiary);
 
@@ -40,17 +45,31 @@
   list-style: none;
 
   &__chip {
-    padding: 0.1em 0.6em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.15em 0.6em;
     border-radius: var(--d-border-radius);
     background: var(--primary-low);
-    font-family: var(--d-font-family--monospace);
     font-size: var(--font-down-1);
 
+    .d-icon {
+      color: var(--primary-high);
+    }
+
+    &.--raw {
+      font-family: var(--d-font-family--monospace);
+    }
+
     &.--empty {
-      font-family: inherit;
       color: var(--primary-medium);
     }
   }
+}
+
+// Platform and permission entries of the registry-managed block, upgraded in the browser.
+.cooked .pyrite-chips__chip {
+  margin: 0.1em 0.25em 0.1em 0;
 }
 
 .pyrite-wizard {
@@ -223,7 +242,16 @@
   }
 
   &__byline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em 1em;
     color: var(--primary-high);
+  }
+
+  &__license {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
   }
 
   &__version {
@@ -234,18 +262,49 @@
 
   &__permissions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.25em;
-    margin: 0;
-    list-style: none;
+    flex-direction: column;
+    gap: 0.4em;
   }
 
-  &__permission {
-    padding: 0.1em 0.6em;
-    border-radius: var(--d-border-radius);
-    background: var(--primary-low);
-    font-family: var(--d-font-family--monospace);
+  &__label {
+    margin: 0;
+    color: var(--primary-high);
     font-size: var(--font-down-1);
+    font-weight: normal;
+  }
+
+  &__platforms {
+    .pyrite-chips__chip {
+      background: transparent;
+      padding-inline: 0 0.75em;
+      font-size: var(--font-0);
+    }
+  }
+
+  &__banner-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__severity {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.05em 0.5em;
+    border-radius: var(--d-border-radius);
+    background: var(--secondary);
+    font-size: var(--font-down-1);
+
+    &.--high,
+    &.--critical {
+      color: var(--danger);
+    }
+
+    &.--critical {
+      font-weight: bold;
+    }
   }
 
   &__banner {

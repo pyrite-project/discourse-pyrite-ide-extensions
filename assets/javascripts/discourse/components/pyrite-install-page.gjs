@@ -16,6 +16,9 @@ import {
   packageUrl,
   requiresAcknowledgement,
 } from "../lib/pyrite-deep-link";
+import { severityLabel } from "../lib/pyrite-manifest-labels";
+import PyritePermissionList from "./pyrite-permission-list";
+import PyritePlatformList from "./pyrite-platform-list";
 
 const LAUNCH_TIMEOUT_MS = 2500;
 
@@ -56,10 +59,11 @@ export default class PyriteInstallPage extends Component {
   }
 
   get moderationLabel() {
-    const label = i18n(`pyrite_extensions.status.${this.moderation.level}`);
-    return this.moderation.severity
-      ? `${i18n(`pyrite_extensions.severity.${this.moderation.severity}`)} · ${label}`
-      : label;
+    return i18n(`pyrite_extensions.status.${this.moderation.level}`);
+  }
+
+  get severity() {
+    return this.moderation.severity && severityLabel(this.moderation.severity);
   }
 
   get origin() {
@@ -175,10 +179,17 @@ export default class PyriteInstallPage extends Component {
           <span class="pyrite-install__icon">{{dIcon "puzzle-piece"}}</span>
           <div class="pyrite-install__heading">
             <h1 class="pyrite-install__name">{{@extension.name}}</h1>
-            <span class="pyrite-install__byline">
-              @{{@extension.owner_username}}
-              {{#if @extension.license}}· {{@extension.license}}{{/if}}
-            </span>
+            <div class="pyrite-install__byline">
+              <span class="pyrite-install__owner">
+                @{{@extension.owner_username}}
+              </span>
+              {{#if @extension.license}}
+                <span class="pyrite-install__license">
+                  {{dIcon "scale-balanced"}}
+                  {{@extension.license}}
+                </span>
+              {{/if}}
+            </div>
           </div>
           <select
             class="pyrite-install__version"
@@ -194,11 +205,14 @@ export default class PyriteInstallPage extends Component {
         </header>
 
         {{#if @release.manifest.permissions.length}}
-          <ul class="pyrite-install__permissions">
-            {{#each @release.manifest.permissions as |permission|}}
-              <li class="pyrite-install__permission">{{permission}}</li>
-            {{/each}}
-          </ul>
+          <section class="pyrite-install__permissions">
+            <h2 class="pyrite-install__label">
+              {{i18n "pyrite_extensions.install.permissions"}}
+            </h2>
+            <PyritePermissionList
+              @permissions={{@release.manifest.permissions}}
+            />
+          </section>
         {{/if}}
 
         {{#if this.moderated}}
@@ -206,11 +220,29 @@ export default class PyriteInstallPage extends Component {
             class="pyrite-install__banner --{{this.moderation.level}}"
             role="alert"
           >
-            <strong>{{this.moderationLabel}}</strong>
+            <div class="pyrite-install__banner-title">
+              <strong>{{this.moderationLabel}}</strong>
+              {{#if this.severity}}
+                <span
+                  class="pyrite-install__severity --{{this.moderation.severity}}"
+                >
+                  {{dIcon this.severity.icon}}
+                  {{this.severity.label}}
+                </span>
+              {{/if}}
+            </div>
             {{#if this.moderation.message}}
               <span>{{this.moderation.message}}</span>
             {{/if}}
           </div>
+        {{/if}}
+
+        {{#if @release.manifest.platforms.length}}
+          <PyritePlatformList
+            class="pyrite-install__platforms"
+            @platforms={{@release.manifest.platforms}}
+            aria-label={{i18n "pyrite_extensions.install.platforms"}}
+          />
         {{/if}}
 
         <div class="pyrite-install__status" role="status" aria-live="polite">

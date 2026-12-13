@@ -12,6 +12,7 @@ PyriteExtensions::Engine.routes.draw do
   scope "/registry", defaults: { format: :json } do
     post "/packages.json" => "packages#create", :format => false
     get "/advisories.json" => "advisories#index", :format => false
+    get "/trusted-origins.json" => "trusted_origins#show", :format => false
     post "/extensions/:ext_id/releases.json" => "releases#create", :format => false, :constraints => { ext_id: }
     post "/extensions/:ext_id/moderation.json" => "moderation#create", :format => false, :constraints => { ext_id: }
     get "/admin/extensions.json" => "admin/extensions#index", :format => false

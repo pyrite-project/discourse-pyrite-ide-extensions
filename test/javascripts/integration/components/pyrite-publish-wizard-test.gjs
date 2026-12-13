@@ -59,7 +59,12 @@ module("Integration | Component | pyrite-publish-wizard", function (hooks) {
     assert.dom(".pyrite-wizard__summary").includesText("Hello");
     assert.dom(".pyrite-wizard__summary").includesText("com.example.hello");
     assert.dom(".pyrite-wizard__summary").includesText("1.2.0");
-    assert.dom(".pyrite-wizard__summary").includesText("editor.read");
+    assert
+      .dom(".pyrite-wizard__summary [data-permission='editor.read']")
+      .hasText("Read editor content");
+    assert
+      .dom(".pyrite-wizard__summary [data-platform='macos']")
+      .hasText("macOS");
     assert.dom(".pyrite-wizard__actions .btn-primary").isNotDisabled();
   });
 

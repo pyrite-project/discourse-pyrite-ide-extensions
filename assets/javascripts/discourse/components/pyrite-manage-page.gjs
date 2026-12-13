@@ -9,6 +9,8 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { stagePackage } from "../lib/pyrite-upload";
 import PyriteModerationForm from "./pyrite-moderation-form";
+import PyritePermissionList from "./pyrite-permission-list";
+import PyritePlatformList from "./pyrite-platform-list";
 import PyriteStatusBadge from "./pyrite-status-badge";
 
 export default class PyriteManagePage extends Component {
@@ -244,17 +246,17 @@ export default class PyriteManagePage extends Component {
             <dd>{{this.staged.manifest.id}}</dd>
             <dt>{{i18n "pyrite_extensions.wizard.version"}}</dt>
             <dd>{{this.staged.manifest.version}}</dd>
+            <dt>{{i18n "pyrite_extensions.wizard.platforms"}}</dt>
+            <dd>
+              <PyritePlatformList
+                @platforms={{this.staged.manifest.platforms}}
+              />
+            </dd>
             <dt>{{i18n "pyrite_extensions.wizard.permissions"}}</dt>
             <dd>
-              <ul class="pyrite-chips">
-                {{#each this.staged.manifest.permissions as |permission|}}
-                  <li class="pyrite-chips__chip">{{permission}}</li>
-                {{else}}
-                  <li class="pyrite-chips__chip --empty">
-                    {{i18n "pyrite_extensions.wizard.none"}}
-                  </li>
-                {{/each}}
-              </ul>
+              <PyritePermissionList
+                @permissions={{this.staged.manifest.permissions}}
+              />
             </dd>
           </dl>
           {{#if this.wrongPackage}}

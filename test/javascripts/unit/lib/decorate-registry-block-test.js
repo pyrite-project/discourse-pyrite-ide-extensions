@@ -31,6 +31,35 @@ module("Unit | Utility | decorate-registry-block", function () {
     assert.false(element.querySelector("a").classList.contains("btn"));
   });
 
+  test("styles the package links as buttons", function (assert) {
+    const element = cook(
+      '<p><a href="https://forum.example/pyrite/registry/extensions/hello/releases/1.0.0/package.pyrix">.pyrix</a></p>'
+    );
+
+    decorateRegistryBlock(element, firstPost);
+
+    assert.true(element.querySelector("a").classList.contains("btn-default"));
+  });
+
+  test("shows wrapped permissions and platforms with icons and readable labels", function (assert) {
+    const element = cook(
+      '<span class="d-wrap" data-wrap="pyrite-permission" data-id="file.read">file.read</span>' +
+        '<span class="d-wrap" data-wrap="pyrite-permission" data-id="future.thing">future.thing</span>' +
+        '<span class="d-wrap" data-wrap="pyrite-platform" data-id="macos">macOS</span>'
+    );
+
+    decorateRegistryBlock(element, firstPost);
+
+    const [read, unknown, platform] = element.querySelectorAll(".d-wrap");
+    assert.strictEqual(read.textContent, "Read workspace files");
+    assert.strictEqual(read.title, "file.read");
+    assert.true(read.classList.contains("pyrite-chips__chip"));
+    assert.notStrictEqual(read.querySelector("svg"), null);
+    assert.strictEqual(unknown.textContent, "future.thing");
+    assert.true(unknown.classList.contains("--raw"));
+    assert.strictEqual(platform.textContent, "macOS");
+  });
+
   test("turns a callout marker into a styled quote", function (assert) {
     const element = cook(
       "<blockquote><p>[!danger] High advisory: Reads files</p></blockquote>"

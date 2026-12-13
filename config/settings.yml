@@ -30,3 +30,13 @@ discourse_pyrite_ide_extensions:
   pyrite_extensions_ide_download_url:
     default: "https://github.com/pyrite-project/pyrite-ide/releases"
     client: true
+  pyrite_extensions_trusted_origins:
+    default: ""
+    type: list
+    list_type: simple
+    validator: "PyriteExtensions::OriginListValidator"
+  pyrite_extensions_blocked_origins:
+    default: ""
+    type: list
+    list_type: simple
+    validator: "PyriteExtensions::OriginListValidator"
